@@ -312,13 +312,29 @@ function WebPlayback(props) {
                           </div>
                         </div>
                         <div className="track-info">
-                          <h2 className="track-name">{track.name}</h2>
-                          <p className="track-artist">
+                          <h2
+                            className={`track-name ${
+                              shouldBlur ? "blurred-text" : ""
+                            }`}
+                          >
+                            {track.name}
+                          </h2>
+                          <p
+                            className={`track-artist ${
+                              shouldBlur ? "blurred-text" : ""
+                            }`}
+                          >
                             {track.artists
                               .map((artist) => artist.name)
                               .join(", ")}
                           </p>
-                          <p className="track-album">{track.album.name}</p>
+                          <p
+                            className={`track-album ${
+                              shouldBlur ? "blurred-text" : ""
+                            }`}
+                          >
+                            {track.album.name}
+                          </p>
                         </div>
                       </div>
                     </SwiperSlide>
