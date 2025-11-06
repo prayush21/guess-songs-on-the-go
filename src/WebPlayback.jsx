@@ -26,25 +26,168 @@ function WebPlayback(props) {
   const [userGuess, setUserGuess] = useState("");
   const [isGuessCorrect, setIsGuessCorrect] = useState(null);
   const [hasGuessed, setHasGuessed] = useState(false);
+  const [collectionType, setCollectionType] = useState("saved");
   // const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
   // Fetch user's tracks
   useEffect(() => {
-    const fetchTracks = async () => {
+    const fetchTracks = async (type) => {
+      setLoading(true);
       try {
-        const response = await fetch(
-          "https://api.spotify.com/v1/me/tracks?limit=50",
-          {
-            headers: {
-              Authorization: `Bearer ${props.token}`,
-            },
-          }
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-          setTracks(data.items.map((item) => item.track));
+        let tracks = [];
+        switch (type) {
+          case "saved":
+            const response = await fetch(
+              "https://api.spotify.com/v1/me/tracks?limit=20",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (response.ok) {
+              const data = await response.json();
+              tracks = data.items.map((item) => item.track);
+            }
+            break;
+          case "recent":
+            const recentResponse = await fetch(
+              "https://api.spotify.com/v1/me/player/recently-played?limit=10",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (recentResponse.ok) {
+              const data = await recentResponse.json();
+              tracks = data.items.map((item) => item.track);
+            }
+            break;
+          case "top":
+            const topResponse = await fetch(
+              "https://api.spotify.com/v1/me/top/tracks?limit=10&time_range=short_term",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (topResponse.ok) {
+              const data = await topResponse.json();
+              tracks = data.items;
+            }
+            break;
+          case "followed":
+            const followedResponse = await fetch(
+              "https://api.spotify.com/v1/me/following?type=artist&limit=5",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (followedResponse.ok) {
+              const data = await followedResponse.json();
+              const artists = data.artists.items;
+              const trackPromises = artists.slice(0, 5).map(async (artist) => {
+                const topRes = await fetch(
+                  `https://api.spotify.com/v1/artists/${artist.id}/top-tracks?market=US`,
+                  {
+                    headers: {
+                      Authorization: `Bearer ${props.token}`,
+                    },
+                  }
+                );
+                if (topRes.ok) {
+                  const topData = await topRes.json();
+                  return topData.tracks.slice(0, 2);
+                }
+                return [];
+              });
+              const artistTracks = await Promise.all(trackPromises);
+              tracks = artistTracks.flat().slice(0, 10);
+            }
+            break;
+          case "newReleases":
+            const newRelResponse = await fetch(
+              "https://api.spotify.com/v1/browse/new-releases?limit=5",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (newRelResponse.ok) {
+              const data = await newRelResponse.json();
+              const albums = data.albums.items;
+              const trackPromises = albums.map(async (album) => {
+                const albumRes = await fetch(
+                  `https://api.spotify.com/v1/albums/${album.id}/tracks?limit=2`,
+                  {
+                    headers: {
+                      Authorization: `Bearer ${props.token}`,
+                    },
+                  }
+                );
+                if (albumRes.ok) {
+                  const albumData = await albumRes.json();
+                  return albumData.items;
+                }
+                return [];
+              });
+              const albumTracks = await Promise.all(trackPromises);
+              tracks = albumTracks.flat().slice(0, 10);
+            }
+            break;
+          case "featured":
+            const featResponse = await fetch(
+              "https://api.spotify.com/v1/browse/featured-playlists?limit=1",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (featResponse.ok) {
+              const data = await featResponse.json();
+              const playlist = data.playlists.items[0];
+              if (playlist) {
+                const plRes = await fetch(
+                  `https://api.spotify.com/v1/playlists/${playlist.id}/tracks?limit=10`,
+                  {
+                    headers: {
+                      Authorization: `Bearer ${props.token}`,
+                    },
+                  }
+                );
+                if (plRes.ok) {
+                  const plData = await plRes.json();
+                  tracks = plData.items.map((item) => item.track);
+                }
+              }
+            }
+            break;
+          case "recommendations":
+            const recResponse = await fetch(
+              "https://api.spotify.com/v1/recommendations?seed_genres=pop&limit=10",
+              {
+                headers: {
+                  Authorization: `Bearer ${props.token}`,
+                },
+              }
+            );
+            if (recResponse.ok) {
+              const data = await recResponse.json();
+              tracks = data.tracks;
+            }
+            break;
+          default:
+            // default to saved
+            await fetchTracks("saved");
+            return;
         }
+        setTracks(tracks);
       } catch (error) {
         console.error("Error fetching tracks:", error);
       } finally {
@@ -52,8 +195,8 @@ function WebPlayback(props) {
       }
     };
 
-    fetchTracks();
-  }, [props.token]);
+    fetchTracks(collectionType);
+  }, [props.token, collectionType]);
 
   useEffect(() => {
     const script = document.createElement("script");
@@ -302,14 +445,30 @@ function WebPlayback(props) {
           <div className="header-section">
             <h1 className="app-title">Your Library</h1>
             <p className="app-subtitle">Swipe to explore your tracks</p>
+            <select
+              value={collectionType}
+              onChange={(e) => setCollectionType(e.target.value)}
+              className="collection-select"
+            >
+              <option value="saved">Saved Tracks</option>
+              <option value="recent">Recently Played</option>
+              <option value="top">Top Tracks</option>
+              <option value="followed">Followed Artists Top</option>
+              <option value="newReleases">New Releases</option>
+              <option value="featured">Featured Playlist</option>
+              <option value="recommendations">Recommendations</option>
+            </select>
           </div>
 
           {loading ? (
             <div className="loading">Loading your tracks...</div>
           ) : tracks.length === 0 ? (
             <div className="no-tracks">
-              <p>No tracks found in your library.</p>
-              <p>Add some tracks to your Spotify library to see them here!</p>
+              <p>No tracks found in your selected collection.</p>
+              <p>
+                Try selecting a different collection or add some tracks to your
+                Spotify library.
+              </p>
             </div>
           ) : (
             <div className="swiper-container">

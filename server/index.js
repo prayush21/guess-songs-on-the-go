@@ -29,7 +29,7 @@ var app = express();
 
 app.get("/auth/login", (req, res) => {
   var scope =
-    "streaming user-read-email user-read-private user-library-read user-modify-playback-state user-read-playback-state";
+    "streaming user-read-email user-read-private user-library-read user-modify-playback-state user-read-playback-state user-read-recently-played user-top-read user-follow-read";
   var state = generateRandomString(16);
 
   var auth_query_parameters = new URLSearchParams({
