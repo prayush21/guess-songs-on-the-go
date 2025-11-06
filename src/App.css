@@ -239,6 +239,31 @@ body {
   border-radius: 12px;
   border: 1px solid rgba(29, 185, 84, 0.2);
   width: 100%;
+  transition: all 0.3s ease;
+}
+
+.now-playing-info.correct-guess {
+  border: 3px solid #1DB954;
+  box-shadow: 0 0 20px rgba(29, 185, 84, 0.5);
+  animation: correctPulse 0.5s ease-in-out;
+}
+
+.now-playing-info.wrong-guess {
+  background: rgba(255, 0, 0, 0.1);
+  border: 1px solid rgba(255, 0, 0, 0.3);
+}
+
+.now-playing-info.wrong-guess .now-playing-badge {
+  color: #ff4444;
+}
+
+@keyframes correctPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
 }
 
 .now-playing-badge {
@@ -248,6 +273,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 1.5px;
   margin-bottom: 8px;
+  transition: color 0.3s ease;
 }
 
 .current-track-name {
@@ -258,6 +284,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-height: 24px;
 }
 
 .current-track-artist {
@@ -266,6 +293,93 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-bottom: 12px;
+}
+
+.guess-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  width: 100%;
+}
+
+.guess-input {
+  flex: 1;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  transition: all 0.3s ease;
+}
+
+.guess-input:focus {
+  outline: none;
+  border-color: #1DB954;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.guess-input::placeholder {
+  color: #666;
+}
+
+.guess-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.guess-submit-btn {
+  padding: 10px 20px;
+  background: #1DB954;
+  border: none;
+  border-radius: 8px;
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.guess-submit-btn:hover:not(:disabled) {
+  background: #1ed760;
+  transform: translateY(-2px);
+}
+
+.guess-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.guess-feedback {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.guess-feedback.correct {
+  color: #1DB954;
+  background: rgba(29, 185, 84, 0.2);
+}
+
+.guess-feedback.wrong {
+  color: #ff4444;
+  background: rgba(255, 68, 68, 0.2);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Controls Section */

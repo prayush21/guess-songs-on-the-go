@@ -23,6 +23,9 @@ function WebPlayback(props) {
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hoveredTrack, setHoveredTrack] = useState(null);
+  const [userGuess, setUserGuess] = useState("");
+  const [isGuessCorrect, setIsGuessCorrect] = useState(null);
+  const [hasGuessed, setHasGuessed] = useState(false);
   // const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
   // Fetch user's tracks
@@ -209,9 +212,45 @@ function WebPlayback(props) {
     const newIndex = swiper.activeIndex;
     // setActiveSlideIndex(newIndex);
 
+    // Reset guess state when changing tracks
+    setUserGuess("");
+    setIsGuessCorrect(null);
+    setHasGuessed(false);
+
     // Automatically play the track of the currently displayed card
     if (tracks[newIndex] && device_id) {
       playTrack(tracks[newIndex].uri);
+    }
+  };
+
+  const handleGuessSubmit = (e) => {
+    e.preventDefault();
+
+    if (!userGuess.trim() || !current_track.name) {
+      return;
+    }
+
+    const trackNameWords = current_track.name.toLowerCase().split(/\s+/);
+    const guessWords = userGuess.toLowerCase().trim().split(/\s+/);
+
+    // Check if any word from the guess matches any word from the track name
+    const isCorrect = guessWords.some((guessWord) =>
+      trackNameWords.some(
+        (trackWord) =>
+          trackWord.includes(guessWord) || guessWord.includes(trackWord)
+      )
+    );
+
+    setIsGuessCorrect(isCorrect);
+    setHasGuessed(true);
+
+    // Reset the highlight after 2 seconds if correct
+    if (isCorrect) {
+      setTimeout(() => {
+        setIsGuessCorrect(null);
+        setHasGuessed(false);
+        setUserGuess("");
+      }, 2000);
     }
   };
 
@@ -345,12 +384,48 @@ function WebPlayback(props) {
           )}
 
           {current_track.name && (
-            <div className="now-playing-info">
+            <div
+              className={`now-playing-info ${
+                hasGuessed
+                  ? isGuessCorrect
+                    ? "correct-guess"
+                    : "wrong-guess"
+                  : ""
+              }`}
+            >
               <div className="now-playing-badge">Now Playing</div>
-              <div className="current-track-name">{current_track.name}</div>
+              <div className="current-track-name">
+                {hasGuessed && isGuessCorrect ? current_track.name : "?"}
+              </div>
               <div className="current-track-artist">
                 {current_track.artists[0]?.name}
               </div>
+              <form onSubmit={handleGuessSubmit} className="guess-form">
+                <input
+                  type="text"
+                  value={userGuess}
+                  onChange={(e) => setUserGuess(e.target.value)}
+                  placeholder="Guess the song name..."
+                  className="guess-input"
+                  disabled={hasGuessed && isGuessCorrect}
+                />
+                <button
+                  type="submit"
+                  className="guess-submit-btn"
+                  disabled={hasGuessed && isGuessCorrect}
+                >
+                  Submit
+                </button>
+              </form>
+              {hasGuessed && (
+                <div
+                  className={`guess-feedback ${
+                    isGuessCorrect ? "correct" : "wrong"
+                  }`}
+                >
+                  {isGuessCorrect ? "✓ Correct!" : "✗ Wrong! Try again"}
+                </div>
+              )}
             </div>
           )}
 
